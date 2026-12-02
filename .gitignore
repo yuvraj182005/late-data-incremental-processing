@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+warehouse/
+spark-warehouse/
+metastore_db/
+derby.log
+.venv/
+.idea/
+.vscode/
