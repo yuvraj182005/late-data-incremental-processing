@@ -1,0 +1,5 @@
+key,label,covers_max_delay,partitions_scanned,partitions_rebuilt,rows_scanned,incorrect_partitions,events_missed,seconds_median,seconds_mean,repeats,scan_reduction_vs_full_pct
+full,Full refresh,,210,210,1090696,0,0,22.845624923706055,22.831246852874756,3,0.0
+lookback_3,3-day lookback,False,60,57,290666,17,1218,13.142135858535767,13.795255263646444,3,73.4
+lookback_11,11-day lookback,True,220,165,854277,0,0,17.985719680786133,18.25963767369588,3,21.7
+incremental,Snapshot-driven (this repo),,165,165,854277,0,0,29.90563130378723,33.00060907999674,3,21.7

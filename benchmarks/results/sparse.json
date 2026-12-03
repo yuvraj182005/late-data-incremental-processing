@@ -1,0 +1,252 @@
+{
+  "config": {
+    "days": 45,
+    "events": 20000,
+    "late_rate": 0.002,
+    "max_delay": 30,
+    "skew": 8.0,
+    "lookbacks": [
+      3,
+      31
+    ],
+    "repeats": 3,
+    "seed": 7,
+    "tag": "sparse"
+  },
+  "environment": {
+    "python": "3.10.12",
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "cpu_count": 12,
+    "pyspark": "3.5.1",
+    "java": "17.0.21.1",
+    "iceberg_runtime": "org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.5.2",
+    "spark_master": "local[*]"
+  },
+  "dataset": {
+    "source_rows": 901652,
+    "partitions": 45,
+    "ground_truth_events": 901652
+  },
+  "repeats": [
+    {
+      "repeat": 1,
+      "strategies": [
+        {
+          "key": "full",
+          "label": "Full refresh",
+          "covers_max_delay": null,
+          "incorrect_partitions": 0,
+          "events_missed": 0,
+          "seconds": 112.82892227172852,
+          "rows_scanned": 20735683,
+          "partitions_scanned": 1035,
+          "partitions_rebuilt": 1035
+        },
+        {
+          "key": "lookback_3",
+          "label": "3-day lookback",
+          "covers_max_delay": false,
+          "incorrect_partitions": 42,
+          "events_missed": 400,
+          "seconds": 43.07056212425232,
+          "rows_scanned": 2642383,
+          "partitions_scanned": 135,
+          "partitions_rebuilt": 132
+        },
+        {
+          "key": "lookback_31",
+          "label": "31-day lookback",
+          "covers_max_delay": true,
+          "incorrect_partitions": 0,
+          "events_missed": 0,
+          "seconds": 93.53554916381836,
+          "rows_scanned": 18631364,
+          "partitions_scanned": 1395,
+          "partitions_rebuilt": 930
+        },
+        {
+          "key": "incremental",
+          "label": "Snapshot-driven (this repo)",
+          "covers_max_delay": null,
+          "incorrect_partitions": 0,
+          "events_missed": 0,
+          "seconds": 104.94778609275818,
+          "rows_scanned": 8172217,
+          "partitions_scanned": 408,
+          "partitions_rebuilt": 408
+        }
+      ],
+      "dataset": {
+        "source_rows": 901652,
+        "partitions": 45,
+        "ground_truth_events": 901652
+      }
+    },
+    {
+      "repeat": 2,
+      "strategies": [
+        {
+          "key": "full",
+          "label": "Full refresh",
+          "covers_max_delay": null,
+          "incorrect_partitions": 0,
+          "events_missed": 0,
+          "seconds": 112.67201161384583,
+          "rows_scanned": 20735683,
+          "partitions_scanned": 1035,
+          "partitions_rebuilt": 1035
+        },
+        {
+          "key": "lookback_3",
+          "label": "3-day lookback",
+          "covers_max_delay": false,
+          "incorrect_partitions": 42,
+          "events_missed": 400,
+          "seconds": 73.82049798965454,
+          "rows_scanned": 2642383,
+          "partitions_scanned": 135,
+          "partitions_rebuilt": 132
+        },
+        {
+          "key": "lookback_31",
+          "label": "31-day lookback",
+          "covers_max_delay": true,
+          "incorrect_partitions": 0,
+          "events_missed": 0,
+          "seconds": 90.96801662445068,
+          "rows_scanned": 18631364,
+          "partitions_scanned": 1395,
+          "partitions_rebuilt": 930
+        },
+        {
+          "key": "incremental",
+          "label": "Snapshot-driven (this repo)",
+          "covers_max_delay": null,
+          "incorrect_partitions": 0,
+          "events_missed": 0,
+          "seconds": 98.32560873031616,
+          "rows_scanned": 8172217,
+          "partitions_scanned": 408,
+          "partitions_rebuilt": 408
+        }
+      ],
+      "dataset": {
+        "source_rows": 901652,
+        "partitions": 45,
+        "ground_truth_events": 901652
+      }
+    },
+    {
+      "repeat": 3,
+      "strategies": [
+        {
+          "key": "full",
+          "label": "Full refresh",
+          "covers_max_delay": null,
+          "incorrect_partitions": 0,
+          "events_missed": 0,
+          "seconds": 106.04154586791992,
+          "rows_scanned": 20735683,
+          "partitions_scanned": 1035,
+          "partitions_rebuilt": 1035
+        },
+        {
+          "key": "lookback_3",
+          "label": "3-day lookback",
+          "covers_max_delay": false,
+          "incorrect_partitions": 42,
+          "events_missed": 400,
+          "seconds": 41.25052523612976,
+          "rows_scanned": 2642383,
+          "partitions_scanned": 135,
+          "partitions_rebuilt": 132
+        },
+        {
+          "key": "lookback_31",
+          "label": "31-day lookback",
+          "covers_max_delay": true,
+          "incorrect_partitions": 0,
+          "events_missed": 0,
+          "seconds": 92.94562983512878,
+          "rows_scanned": 18631364,
+          "partitions_scanned": 1395,
+          "partitions_rebuilt": 930
+        },
+        {
+          "key": "incremental",
+          "label": "Snapshot-driven (this repo)",
+          "covers_max_delay": null,
+          "incorrect_partitions": 0,
+          "events_missed": 0,
+          "seconds": 96.91027307510376,
+          "rows_scanned": 8172217,
+          "partitions_scanned": 408,
+          "partitions_rebuilt": 408
+        }
+      ],
+      "dataset": {
+        "source_rows": 901652,
+        "partitions": 45,
+        "ground_truth_events": 901652
+      }
+    }
+  ],
+  "summary": [
+    {
+      "key": "full",
+      "label": "Full refresh",
+      "covers_max_delay": null,
+      "partitions_scanned": 1035,
+      "partitions_rebuilt": 1035,
+      "rows_scanned": 20735683,
+      "incorrect_partitions": 0,
+      "events_missed": 0,
+      "seconds_median": 112.67201161384583,
+      "seconds_mean": 110.51415991783142,
+      "repeats": 3,
+      "scan_reduction_vs_full_pct": 0.0
+    },
+    {
+      "key": "lookback_3",
+      "label": "3-day lookback",
+      "covers_max_delay": false,
+      "partitions_scanned": 135,
+      "partitions_rebuilt": 132,
+      "rows_scanned": 2642383,
+      "incorrect_partitions": 42,
+      "events_missed": 400,
+      "seconds_median": 43.07056212425232,
+      "seconds_mean": 52.71386178334554,
+      "repeats": 3,
+      "scan_reduction_vs_full_pct": 87.3
+    },
+    {
+      "key": "lookback_31",
+      "label": "31-day lookback",
+      "covers_max_delay": true,
+      "partitions_scanned": 1395,
+      "partitions_rebuilt": 930,
+      "rows_scanned": 18631364,
+      "incorrect_partitions": 0,
+      "events_missed": 0,
+      "seconds_median": 92.94562983512878,
+      "seconds_mean": 92.48306520779927,
+      "repeats": 3,
+      "scan_reduction_vs_full_pct": 10.1
+    },
+    {
+      "key": "incremental",
+      "label": "Snapshot-driven (this repo)",
+      "covers_max_delay": null,
+      "partitions_scanned": 408,
+      "partitions_rebuilt": 408,
+      "rows_scanned": 8172217,
+      "incorrect_partitions": 0,
+      "events_missed": 0,
+      "seconds_median": 98.32560873031616,
+      "seconds_mean": 100.06122263272603,
+      "repeats": 3,
+      "scan_reduction_vs_full_pct": 60.6
+    }
+  ]
+}
