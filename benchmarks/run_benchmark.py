@@ -26,6 +26,8 @@ def main():
     ap.add_argument("--late-rate", type=float, default=0.05)
     ap.add_argument("--max-delay", type=int, default=10)
     ap.add_argument("--lookback", type=int, default=3)
+    ap.add_argument("--skew", type=float, default=1.0,
+                    help="1.0 = uniform lateness; higher = mostly ~1 day late with a long tail")
     a = ap.parse_args()
 
     wh = os.path.join(tempfile.mkdtemp(), "wh")
@@ -38,7 +40,8 @@ def main():
 
     for i in range(a.days):
         d = day(BASE, i)
-        append_batch(spark, SRC, make_batch(spark, d, BASE, a.events, a.late_rate, a.max_delay))
+        append_batch(spark, SRC, make_batch(spark, d, BASE, a.events, a.late_rate,
+                                            a.max_delay, skew=a.skew))
 
         s = run_incremental(spark, SRC, T["inc"], name="bench")
         tot["inc"]["rows"] += s["rows_scanned"]; tot["inc"]["secs"] += s["seconds"]
@@ -64,7 +67,7 @@ def main():
     print("\n" + table)
     with open("benchmarks/results.md", "w") as f:
         f.write(f"Config: days={a.days}, events/day={a.events}, late-rate={a.late_rate}, "
-                f"max-delay={a.max_delay}, lookback={a.lookback}\n\n{table}\n")
+                f"max-delay={a.max_delay}, lookback={a.lookback}, skew={a.skew}\n\n{table}\n")
 
 
 if __name__ == "__main__":

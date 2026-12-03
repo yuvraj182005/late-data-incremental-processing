@@ -1,6 +1,6 @@
 """Small end-to-end demo: watch late data get fixed automatically."""
 from datetime import date
-from .common import SRC, get_spark, ensure_source
+from .common import SRC, STATE, get_spark, ensure_source
 from .generate_events import make_batch, append_batch, day
 from .pipeline import run_incremental
 
@@ -11,6 +11,10 @@ TARGET = "local.db.daily_metrics"
 def main():
     spark = get_spark()
     spark.sparkContext.setLogLevel("ERROR")
+
+    # Start clean so every demo run begins with a bootstrap
+    for table in (SRC, TARGET, STATE):
+        spark.sql(f"DROP TABLE IF EXISTS {table}")
     ensure_source(spark)
 
     for i in range(6):
