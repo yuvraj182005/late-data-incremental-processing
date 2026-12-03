@@ -1,0 +1,176 @@
+python -m benchmarks.run_benchmark --tag sparse --days 45 --events 20000 \
+	--late-rate 0.002 --max-delay 30 --skew 8 --lookbacks 3,31 --repeats 3
+26/12/03 16:50:41 WARN Utils: Your hostname, YUVI resolves to a loopback address: 127.0.1.1; using 10.255.255.254 instead (on interface lo)
+26/12/03 16:50:41 WARN Utils: Set SPARK_LOCAL_IP if you need to bind to another address
+:: loading settings :: url = jar:file:/home/yuvi/late-data-incremental-processing/.venv/lib/python3.10/site-packages/pyspark/jars/ivy-2.5.1.jar!/org/apache/ivy/core/settings/ivysettings.xml
+Ivy Default Cache set to: /home/yuvi/.ivy2/cache
+The jars for the packages stored in: /home/yuvi/.ivy2/jars
+org.apache.iceberg#iceberg-spark-runtime-3.5_2.12 added as a dependency
+:: resolving dependencies :: org.apache.spark#spark-submit-parent-1bf7d225-3240-4637-b2d0-4a32b06892d3;1.0
+	confs: [default]
+	found org.apache.iceberg#iceberg-spark-runtime-3.5_2.12;1.5.2 in central
+:: resolution report :: resolve 121ms :: artifacts dl 4ms
+	:: modules in use:
+	org.apache.iceberg#iceberg-spark-runtime-3.5_2.12;1.5.2 from central in [default]
+	---------------------------------------------------------------------
+	|                  |            modules            ||   artifacts   |
+	|       conf       | number| search|dwnlded|evicted|| number|dwnlded|
+	---------------------------------------------------------------------
+	|      default     |   1   |   0   |   0   |   0   ||   1   |   0   |
+	---------------------------------------------------------------------
+:: retrieving :: org.apache.spark#spark-submit-parent-1bf7d225-3240-4637-b2d0-4a32b06892d3
+	confs: [default]
+	0 artifacts copied, 1 already retrieved (0kB/6ms)
+26/12/03 16:50:42 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+Setting default log level to "WARN".
+To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
+[Stage 0:>                                                        (0 + 12) / 12][Stage 2:>                                                          (0 + 1) / 1]                                                                                  repeat 1/3: day 1/45
+  repeat 1/3: day 2/45
+  repeat 1/3: day 3/45
+  repeat 1/3: day 4/45
+  repeat 1/3: day 5/45
+  repeat 1/3: day 6/45
+  repeat 1/3: day 7/45
+  repeat 1/3: day 8/45
+  repeat 1/3: day 9/45
+  repeat 1/3: day 10/45
+  repeat 1/3: day 11/45
+  repeat 1/3: day 12/45
+  repeat 1/3: day 13/45
+  repeat 1/3: day 14/45
+  repeat 1/3: day 15/45
+  repeat 1/3: day 16/45
+  repeat 1/3: day 17/45
+  repeat 1/3: day 18/45
+  repeat 1/3: day 19/45
+  repeat 1/3: day 20/45
+  repeat 1/3: day 21/45
+  repeat 1/3: day 22/45
+  repeat 1/3: day 23/45
+  repeat 1/3: day 24/45
+  repeat 1/3: day 25/45
+  repeat 1/3: day 26/45
+  repeat 1/3: day 27/45
+  repeat 1/3: day 28/45
+  repeat 1/3: day 29/45
+  repeat 1/3: day 30/45
+[Stage 5686:=====================================================>(61 + 1) / 62]                                                                                  repeat 1/3: day 31/45
+[Stage 5827:==========================================>          (50 + 12) / 62]                                                                                  repeat 1/3: day 32/45
+[Stage 6056:============================================>        (57 + 11) / 68]                                                                                  repeat 1/3: day 33/45
+[Stage 6197:================================================>     (55 + 6) / 61]                                                                                  repeat 1/3: day 34/45
+[Stage 6426:============================================>        (62 + 12) / 74]                                                                                  repeat 1/3: day 35/45
+  repeat 1/3: day 36/45
+[Stage 6752:=====================================================>(62 + 1) / 63]                                                                                [Stage 6796:=================================================>    (73 + 7) / 80]                                                                                  repeat 1/3: day 37/45
+[Stage 6981:========================================>            (63 + 12) / 83]                                                                                  repeat 1/3: day 38/45
+[Stage 7122:================================================>     (57 + 7) / 64]                                                                                [Stage 7166:===========================================>         (71 + 12) / 86]                                                                                  repeat 1/3: day 39/45
+[Stage 7351:===========================================>         (72 + 12) / 88]                                                                                  repeat 1/3: day 40/45
+[Stage 7492:===================================================>  (58 + 3) / 61]                                                                                [Stage 7536:=======================================>             (67 + 12) / 90]                                                                                  repeat 1/3: day 41/45
+[Stage 7721:=============================================>       (80 + 12) / 94][Stage 7724:==========================================>             (3 + 1) / 4]                                                                                  repeat 1/3: day 42/45
+  repeat 1/3: day 43/45
+[Stage 8047:======================================>              (45 + 13) / 62]                                                                                [Stage 8091:==================================>                 (67 + 12) / 100][Stage 8091:=================================================>   (94 + 6) / 100][Stage 8094:==============>                                         (1 + 3) / 4]                                                                                  repeat 1/3: day 44/45
+[Stage 8276:======================================>             (75 + 12) / 102][Stage 8276:==================================================> (100 + 2) / 102]                                                                                  repeat 1/3: day 45/45
+[Stage 8317:============================================>       (88 + 12) / 102]                                                                                  repeat 2/3: day 1/45
+  repeat 2/3: day 2/45
+  repeat 2/3: day 3/45
+  repeat 2/3: day 4/45
+  repeat 2/3: day 5/45
+  repeat 2/3: day 6/45
+  repeat 2/3: day 7/45
+  repeat 2/3: day 8/45
+  repeat 2/3: day 9/45
+  repeat 2/3: day 10/45
+  repeat 2/3: day 11/45
+  repeat 2/3: day 12/45
+  repeat 2/3: day 13/45
+[Stage 10837:>                                                      (0 + 1) / 1]                                                                                  repeat 2/3: day 14/45
+  repeat 2/3: day 15/45
+  repeat 2/3: day 16/45
+  repeat 2/3: day 17/45
+  repeat 2/3: day 18/45
+  repeat 2/3: day 19/45
+  repeat 2/3: day 20/45
+  repeat 2/3: day 21/45
+  repeat 2/3: day 22/45
+  repeat 2/3: day 23/45
+  repeat 2/3: day 24/45
+[Stage 12913:===================================================> (44 + 1) / 45]                                                                                  repeat 2/3: day 25/45
+[Stage 13098:==================================================>  (46 + 2) / 48]                                                                                  repeat 2/3: day 26/45
+  repeat 2/3: day 27/45
+  repeat 2/3: day 28/45
+  repeat 2/3: day 29/45
+[Stage 13838:====================================================>(58 + 1) / 59]                                                                                  repeat 2/3: day 30/45
+  repeat 2/3: day 31/45
+  repeat 2/3: day 32/45
+[Stage 14349:==============================================>      (54 + 7) / 61]                                                                                [Stage 14393:=================================================>   (64 + 4) / 68]                                                                                  repeat 2/3: day 33/45
+[Stage 14578:==================================================>  (67 + 4) / 71]                                                                                  repeat 2/3: day 34/45
+[Stage 14763:====================================>               (52 + 12) / 74]                                                                                  repeat 2/3: day 35/45
+[Stage 14948:==============================================>      (67 + 9) / 76]                                                                                  repeat 2/3: day 36/45
+[Stage 15089:=======================================>            (48 + 12) / 63]                                                                                  repeat 2/3: day 37/45
+[Stage 15318:=========================================>          (67 + 12) / 83]                                                                                  repeat 2/3: day 38/45
+[Stage 15503:=========================================>          (68 + 12) / 86]                                                                                  repeat 2/3: day 39/45
+[Stage 15688:=========================================>          (71 + 12) / 88]                                                                                  repeat 2/3: day 40/45
+[Stage 15829:===========================================>        (51 + 10) / 61]                                                                                [Stage 15873:================================>                   (56 + 12) / 90][Stage 15873:==============================================>     (80 + 10) / 90]                                                                                  repeat 2/3: day 41/45
+[Stage 16058:======================================>             (69 + 12) / 94][Stage 16061:===========================>                           (2 + 2) / 4]                                                                                  repeat 2/3: day 42/45
+[Stage 16243:=========================================>          (78 + 12) / 97][Stage 16244:===================================================> (94 + 3) / 97]                                                                                  repeat 2/3: day 43/45
+[Stage 16384:====================================================>(61 + 1) / 62]                                                                                [Stage 16428:==========================>                        (52 + 12) / 100][Stage 16428:=======================================>           (78 + 12) / 100][Stage 16428:===================================================>(99 + 1) / 100]                                                                                  repeat 2/3: day 44/45
+[Stage 16613:====================================>              (72 + 12) / 102][Stage 16613:===============================================>    (94 + 8) / 102]                                                                                  repeat 2/3: day 45/45
+[Stage 16654:==========================================>        (84 + 12) / 102]                                                                                  repeat 3/3: day 1/45
+  repeat 3/3: day 2/45
+  repeat 3/3: day 3/45
+  repeat 3/3: day 4/45
+  repeat 3/3: day 5/45
+  repeat 3/3: day 6/45
+  repeat 3/3: day 7/45
+  repeat 3/3: day 8/45
+  repeat 3/3: day 9/45
+  repeat 3/3: day 10/45
+  repeat 3/3: day 11/45
+  repeat 3/3: day 12/45
+  repeat 3/3: day 13/45
+  repeat 3/3: day 14/45
+  repeat 3/3: day 15/45
+  repeat 3/3: day 16/45
+  repeat 3/3: day 17/45
+  repeat 3/3: day 18/45
+  repeat 3/3: day 19/45
+  repeat 3/3: day 20/45
+  repeat 3/3: day 21/45
+  repeat 3/3: day 22/45
+  repeat 3/3: day 23/45
+  repeat 3/3: day 24/45
+[Stage 21206:=================================================>   (42 + 3) / 45]                                                                                  repeat 3/3: day 25/45
+[Stage 21438:>                                                      (0 + 2) / 2]                                                                                  repeat 3/3: day 26/45
+[Stage 21623:>                                                      (0 + 2) / 2]                                                                                  repeat 3/3: day 27/45
+[Stage 21764:===========================>                           (1 + 1) / 2]                                                                                  repeat 3/3: day 28/45
+[Stage 21990:=============================================>       (47 + 8) / 55]                                                                                  repeat 3/3: day 29/45
+  repeat 3/3: day 30/45
+[Stage 22316:====================================================>(61 + 1) / 62]                                                                                  repeat 3/3: day 31/45
+  repeat 3/3: day 32/45
+[Stage 22686:=================================================>   (57 + 4) / 61]                                                                                [Stage 22730:==============================================>      (60 + 8) / 68]                                                                                  repeat 3/3: day 33/45
+[Stage 22915:==============================================>      (62 + 9) / 71]                                                                                  repeat 3/3: day 34/45
+  repeat 3/3: day 35/45
+[Stage 23241:====================================================>(61 + 1) / 62]                                                                                [Stage 23285:============================================>       (65 + 11) / 76]                                                                                  repeat 3/3: day 36/45
+[Stage 23426:========================================>           (49 + 12) / 63]                                                                                [Stage 23470:=====================================>              (57 + 12) / 80]                                                                                  repeat 3/3: day 37/45
+[Stage 23611:===============================================>     (57 + 6) / 63]                                                                                [Stage 23655:=========================================>          (66 + 12) / 83]                                                                                  repeat 3/3: day 38/45
+[Stage 23840:============================================>       (74 + 12) / 86][Stage 23843:===========================>                           (2 + 2) / 4]                                                                                  repeat 3/3: day 39/45
+[Stage 24025:========================================>           (69 + 12) / 88]                                                                                  repeat 3/3: day 40/45
+[Stage 24210:======================================>             (66 + 12) / 90]                                                                                  repeat 3/3: day 41/45
+[Stage 24395:=============================================>      (83 + 11) / 94]                                                                                  repeat 3/3: day 42/45
+[Stage 24536:===============================================>     (55 + 7) / 62]                                                                                [Stage 24580:====================================>               (69 + 13) / 97]                                                                                  repeat 3/3: day 43/45
+[Stage 24765:=======================================>           (77 + 12) / 100]                                                                                  repeat 3/3: day 44/45
+[Stage 24950:===============================>                   (63 + 12) / 102][Stage 24950:=============================================>     (91 + 11) / 102][Stage 24951:==================================================>(101 + 1) / 102][Stage 24953:===========================>                           (2 + 2) / 4]                                                                                  repeat 3/3: day 45/45
+[Stage 24991:================================================>   (96 + 6) / 102]                                                                                
+Config: days=45, events/day=20000, late-rate=0.002, max-delay=30, skew=8.0, lookbacks=[3, 31], repeats=3, seed=7
+
+Dataset: 901,652 source rows in 45 partitions
+
+Environment: Python 3.10.12, PySpark 3.5.1, Java 17.0.21.1, 12 CPUs, Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.35
+
+| Strategy | Covers max delay | Partitions scanned | Partitions rebuilt | Rows scanned | Scan reduction vs full | Median time (s) | Mean time (s) | Incorrect partitions | Events missed |
+|---|---|---|---|---|---|---|---|---|---|
+| Full refresh | n/a | 1035 | 1035 | 20,735,683 | 0.0% | 112.7 | 110.5 | 0 | 0 |
+| 3-day lookback | no | 135 | 132 | 2,642,383 | 87.3% | 43.1 | 52.7 | 42 | 400 |
+| 31-day lookback | yes | 1395 | 930 | 18,631,364 | 10.1% | 92.9 | 92.5 | 0 | 0 |
+| Snapshot-driven (this repo) | n/a | 408 | 408 | 8,172,217 | 60.6% | 98.3 | 100.1 | 0 | 0 |
+
+Saved benchmarks/results/sparse.json / .csv / .md

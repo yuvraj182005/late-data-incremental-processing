@@ -1,0 +1,101 @@
+python -m benchmarks.run_benchmark --tag dense --days 20 --events 5000 \
+	--late-rate 0.05 --max-delay 10 --skew 4 --lookbacks 3,11 --repeats 3
+26/12/03 16:44:17 WARN Utils: Your hostname, YUVI resolves to a loopback address: 127.0.1.1; using 10.255.255.254 instead (on interface lo)
+26/12/03 16:44:17 WARN Utils: Set SPARK_LOCAL_IP if you need to bind to another address
+:: loading settings :: url = jar:file:/home/yuvi/late-data-incremental-processing/.venv/lib/python3.10/site-packages/pyspark/jars/ivy-2.5.1.jar!/org/apache/ivy/core/settings/ivysettings.xml
+Ivy Default Cache set to: /home/yuvi/.ivy2/cache
+The jars for the packages stored in: /home/yuvi/.ivy2/jars
+org.apache.iceberg#iceberg-spark-runtime-3.5_2.12 added as a dependency
+:: resolving dependencies :: org.apache.spark#spark-submit-parent-16f47eba-9873-4861-b1db-18f5bbbcde5b;1.0
+	confs: [default]
+	found org.apache.iceberg#iceberg-spark-runtime-3.5_2.12;1.5.2 in central
+:: resolution report :: resolve 137ms :: artifacts dl 5ms
+	:: modules in use:
+	org.apache.iceberg#iceberg-spark-runtime-3.5_2.12;1.5.2 from central in [default]
+	---------------------------------------------------------------------
+	|                  |            modules            ||   artifacts   |
+	|       conf       | number| search|dwnlded|evicted|| number|dwnlded|
+	---------------------------------------------------------------------
+	|      default     |   1   |   0   |   0   |   0   ||   1   |   0   |
+	---------------------------------------------------------------------
+:: retrieving :: org.apache.spark#spark-submit-parent-16f47eba-9873-4861-b1db-18f5bbbcde5b
+	confs: [default]
+	0 artifacts copied, 1 already retrieved (0kB/6ms)
+26/12/03 16:44:18 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+Setting default log level to "WARN".
+To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
+[Stage 0:>                                                        (0 + 12) / 12][Stage 2:>                                                          (0 + 1) / 1]                                                                                  repeat 1/3: day 1/20
+  repeat 1/3: day 2/20
+  repeat 1/3: day 3/20
+  repeat 1/3: day 4/20
+  repeat 1/3: day 5/20
+  repeat 1/3: day 6/20
+  repeat 1/3: day 7/20
+  repeat 1/3: day 8/20
+  repeat 1/3: day 9/20
+  repeat 1/3: day 10/20
+  repeat 1/3: day 11/20
+  repeat 1/3: day 12/20
+  repeat 1/3: day 13/20
+  repeat 1/3: day 14/20
+  repeat 1/3: day 15/20
+  repeat 1/3: day 16/20
+  repeat 1/3: day 17/20
+  repeat 1/3: day 18/20
+  repeat 1/3: day 19/20
+  repeat 1/3: day 20/20
+  repeat 2/3: day 1/20
+  repeat 2/3: day 2/20
+  repeat 2/3: day 3/20
+  repeat 2/3: day 4/20
+  repeat 2/3: day 5/20
+  repeat 2/3: day 6/20
+  repeat 2/3: day 7/20
+  repeat 2/3: day 8/20
+  repeat 2/3: day 9/20
+  repeat 2/3: day 10/20
+  repeat 2/3: day 11/20
+  repeat 2/3: day 12/20
+  repeat 2/3: day 13/20
+  repeat 2/3: day 14/20
+  repeat 2/3: day 15/20
+  repeat 2/3: day 16/20
+  repeat 2/3: day 17/20
+  repeat 2/3: day 18/20
+  repeat 2/3: day 19/20
+  repeat 2/3: day 20/20
+  repeat 3/3: day 1/20
+  repeat 3/3: day 2/20
+  repeat 3/3: day 3/20
+  repeat 3/3: day 4/20
+  repeat 3/3: day 5/20
+  repeat 3/3: day 6/20
+  repeat 3/3: day 7/20
+  repeat 3/3: day 8/20
+  repeat 3/3: day 9/20
+  repeat 3/3: day 10/20
+  repeat 3/3: day 11/20
+  repeat 3/3: day 12/20
+  repeat 3/3: day 13/20
+  repeat 3/3: day 14/20
+  repeat 3/3: day 15/20
+  repeat 3/3: day 16/20
+  repeat 3/3: day 17/20
+  repeat 3/3: day 18/20
+  repeat 3/3: day 19/20
+  repeat 3/3: day 20/20
+
+Config: days=20, events/day=5000, late-rate=0.05, max-delay=10, skew=4.0, lookbacks=[3, 11], repeats=3, seed=7
+
+Dataset: 104,342 source rows in 20 partitions
+
+Environment: Python 3.10.12, PySpark 3.5.1, Java 17.0.21.1, 12 CPUs, Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.35
+
+| Strategy | Covers max delay | Partitions scanned | Partitions rebuilt | Rows scanned | Scan reduction vs full | Median time (s) | Mean time (s) | Incorrect partitions | Events missed |
+|---|---|---|---|---|---|---|---|---|---|
+| Full refresh | n/a | 210 | 210 | 1,090,696 | 0.0% | 22.8 | 22.8 | 0 | 0 |
+| 3-day lookback | no | 60 | 57 | 290,666 | 73.4% | 13.1 | 13.8 | 17 | 1,218 |
+| 11-day lookback | yes | 220 | 165 | 854,277 | 21.7% | 18.0 | 18.3 | 0 | 0 |
+| Snapshot-driven (this repo) | n/a | 165 | 165 | 854,277 | 21.7% | 29.9 | 33.0 | 0 | 0 |
+
+Saved benchmarks/results/dense.json / .csv / .md
