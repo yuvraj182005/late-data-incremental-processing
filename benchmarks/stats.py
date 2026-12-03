@@ -1,6 +1,6 @@
 """Pure helpers for aggregating and rendering benchmark results (no Spark needed)."""
 import statistics
-from typing import Sequence
+from typing import Iterable, Mapping, Sequence
 
 
 def summarize_repeats(repeats: Sequence[dict]) -> list[dict]:
@@ -45,3 +45,15 @@ def render_markdown(summary: Sequence[dict]) -> str:
             f"{r['seconds_median']:.1f} | {r['seconds_mean']:.1f} | "
             f"{r['incorrect_partitions']} | {r['events_missed']:,} |")
     return "\n".join(lines)
+
+
+def rows_by_key(rows: Iterable[Mapping]) -> dict:
+    """{(event_date, country): (events, active_members)} from output rows."""
+    return {(r["event_date"], r["country"]): (r["events"], r["active_members"]) for r in rows}
+
+
+def differing_partitions(truth: Mapping, got: Mapping) -> set:
+    """Event dates whose rows differ (missing, extra or different values) between two outputs."""
+    bad = {k[0] for k in set(truth) ^ set(got)}
+    bad |= {k[0] for k in set(truth) & set(got) if truth[k] != got[k]}
+    return bad

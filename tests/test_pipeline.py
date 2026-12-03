@@ -14,6 +14,7 @@ from pyspark.sql import functions as F
 from src import pipeline
 from src.common import ensure_source, get_spark
 from src.generate_events import append_batch, day, make_batch
+from benchmarks.stats import differing_partitions, rows_by_key
 from src.pipeline import (AuditError, CheckpointConflict, PipelineError, commit_checkpoint,
                           get_checkpoint, head_snapshot, run_incremental, transform)
 
@@ -55,9 +56,12 @@ def output(spark, env):
 
 
 def matches_truth(spark, env) -> bool:
-    truth = transform(spark.table(env.src))
-    got = spark.table(env.target)
-    return truth.exceptAll(got).count() == 0 and got.exceptAll(truth).count() == 0
+    """Compare in Python (the tables are tiny); avoids Spark's exceptAll rewrite."""
+    truth = rows_by_key(transform(spark.table(env.src)).collect())
+    got = rows_by_key(spark.table(env.target).collect())
+    bad = differing_partitions(truth, got)
+    assert not bad, f"output differs from ground truth in partitions: {sorted(bad)}"
+    return True
 
 
 def bootstrap_two_days(spark, env):

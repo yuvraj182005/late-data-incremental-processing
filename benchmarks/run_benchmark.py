@@ -14,25 +14,26 @@ import tempfile
 from datetime import date
 
 import pyspark
-from pyspark.sql import functions as F
 
 from src.baselines import run_full_refresh, run_lookback
 from src.common import ICEBERG_PKG, configure_logging, ensure_source, get_spark
 from src.generate_events import append_batch, day, make_batch
 from src.pipeline import all_dates, run_incremental, transform
-from .stats import render_markdown, summarize_repeats
+from .stats import differing_partitions, render_markdown, rows_by_key, summarize_repeats
 
 BASE = date(2026, 1, 1)
 FIELDS = ("seconds", "rows_scanned", "partitions_scanned", "partitions_rebuilt")
 
 
-def correctness(spark, src: str, target: str, truth, truth_events: int) -> tuple[int, int]:
-    """(output partitions that differ from ground truth, events missing from the output)."""
-    got = spark.table(target)
-    diff = truth.exceptAll(got).unionByName(got.exceptAll(truth))
-    wrong = diff.select("event_date").distinct().count()
-    out_events = got.agg(F.coalesce(F.sum("events"), F.lit(0))).first()[0]
-    return wrong, max(truth_events - out_events, 0)
+def correctness(spark, target: str, truth: dict) -> tuple[int, int]:
+    """(output partitions that differ from ground truth, events missing from the output).
+
+    Compared in Python: the aggregated tables are tiny, and this avoids Spark's exceptAll rewrite.
+    """
+    got = rows_by_key(spark.table(target).collect())
+    wrong = len(differing_partitions(truth, got))
+    missed = sum(v[0] for v in truth.values()) - sum(v[0] for v in got.values())
+    return wrong, max(missed, 0)
 
 
 def run_repeat(spark, a, lookbacks: list[int], rep: int) -> dict:
@@ -61,11 +62,11 @@ def run_repeat(spark, a, lookbacks: list[int], rep: int) -> dict:
         add("full", run_full_refresh(spark, src, target["full"]))
         print(f"  repeat {rep + 1}/{a.repeats}: day {i + 1}/{a.days}", flush=True)
 
-    truth = transform(spark.table(src)).cache()
-    truth_events = truth.agg(F.coalesce(F.sum("events"), F.lit(0))).first()[0]
+    truth = rows_by_key(transform(spark.table(src)).collect())
+    truth_events = sum(v[0] for v in truth.values())
     results = []
     for key, label, covers in strategies:
-        wrong, missed = correctness(spark, src, target[key], truth, truth_events)
+        wrong, missed = correctness(spark, target[key], truth)
         results.append(dict(key=key, label=label, covers_max_delay=covers,
                             incorrect_partitions=wrong, events_missed=missed, **tot[key]))
     return dict(

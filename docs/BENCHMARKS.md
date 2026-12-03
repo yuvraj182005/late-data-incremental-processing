@@ -50,36 +50,58 @@ results), `<tag>.csv` (summary) and `<tag>.md` (table). Expect several minutes p
 
 ## Results
 
-Generate them with the commands above and paste the `.md` tables here. Keep the config and environment
-lines with the table so a result can be reproduced.
+Environment (both runs): Python 3.10.12, PySpark 3.5.1, Java 17.0.21.1, Iceberg runtime
+`iceberg-spark-runtime-3.5_2.12:1.5.2`, Spark `local[*]`, 12 CPUs, Linux (WSL2). 3 repeats, seed 7.
+Raw output: `benchmarks/results/dense.{json,csv,md,log}` and `sparse.{json,csv,md,log}`.
+
+Note on "partitions scanned": a lookback counts calendar days in its window, including days before any data
+exists, so it can exceed the number of real partitions (and exceed full refresh). Rows scanned is the cleaner
+cost metric.
 
 ### Dense lateness
-_Not yet generated with the final benchmark script._
+
+`--days 20 --events 5000 --late-rate 0.05 --max-delay 10 --skew 4 --lookbacks 3,11 --repeats 3`
+Dataset: 104,342 source rows in 20 partitions.
+
+| Strategy | Covers max delay | Partitions scanned | Partitions rebuilt | Rows scanned | Scan reduction vs full | Median time (s) | Mean time (s) | Incorrect partitions | Events missed |
+|---|---|---|---|---|---|---|---|---|---|
+| Full refresh | n/a | 210 | 210 | 1,090,696 | 0.0% | 22.8 | 22.8 | 0 | 0 |
+| 3-day lookback | no | 60 | 57 | 290,666 | 73.4% | 13.1 | 13.8 | 17 | 1,218 |
+| 11-day lookback | yes | 220 | 165 | 854,277 | 21.7% | 18.0 | 18.3 | 0 | 0 |
+| Snapshot-driven (this repo) | n/a | 165 | 165 | 854,277 | 21.7% | 29.9 | 33.0 | 0 | 0 |
 
 ### Sparse long-tail lateness
-_Not yet generated with the final benchmark script._
 
-## Earlier single-run results (superseded)
+`--days 45 --events 20000 --late-rate 0.002 --max-delay 30 --skew 8 --lookbacks 3,31 --repeats 3`
+Dataset: 901,652 source rows in 45 partitions.
 
-These came from an earlier version of the benchmark (one repeat, 3-day lookback only, no repeat statistics,
-before the audit was reduced to single-pass aggregations). They are kept for transparency only, and they
-do not use the fair lookback baseline.
+| Strategy | Covers max delay | Partitions scanned | Partitions rebuilt | Rows scanned | Scan reduction vs full | Median time (s) | Mean time (s) | Incorrect partitions | Events missed |
+|---|---|---|---|---|---|---|---|---|---|
+| Full refresh | n/a | 1035 | 1035 | 20,735,683 | 0.0% | 112.7 | 110.5 | 0 | 0 |
+| 3-day lookback | no | 135 | 132 | 2,642,383 | 87.3% | 43.1 | 52.7 | 42 | 400 |
+| 31-day lookback | yes | 1395 | 930 | 18,631,364 | 10.1% | 92.9 | 92.5 | 0 | 0 |
+| Snapshot-driven (this repo) | n/a | 408 | 408 | 8,172,217 | 60.6% | 98.3 | 100.1 | 0 | 0 |
 
-`--days 20 --events 5000 --late-rate 0.05 --max-delay 10 --skew 4 --lookback 3`
+### Interpretation
 
-| Strategy | Partitions rebuilt | Rows scanned | Runtime (s) | Incorrect partitions |
-|---|---|---|---|---|
-| Full refresh | 210 | 1,090,696 | 18.5 | 0 |
-| 3-day lookback | 60 | 290,666 | 12.5 | 17 |
-| Snapshot-driven | 165 | 854,277 | 39.3 | 0 |
+1. **Correctness.** The snapshot-driven pipeline produced output identical to the ground truth in both runs.
+   The too-short lookback left wrong partitions and missed events in both.
+2. **Rows scanned vs a correct lookback.** Equal in the dense run (854,277 each). In the sparse run the
+   pipeline read 8,172,217 rows against 18,631,364, which is 56.1% fewer, and 60.6% fewer than full refresh.
+3. **Why the dense run shows no saving.** With 5% late data spread over 10 days, almost every recent partition
+   receives rows on most days, so there is little unchanged data to skip.
+4. **Why the sparse run saves only about 56%.** Even at a 0.2% late rate, late rows land in roughly 9 different
+   partitions per day, and each is rebuilt in full (read amplification from whole-partition rebuilds).
+5. **Runtime.** Snapshot-driven was slower than the correct lookback in both runs (dense 29.9 s vs 18.0 s,
+   sparse 98.3 s vs 92.9 s median) and faster than full refresh only in the sparse run (98.3 s vs 112.7 s).
+   Per-run overhead (snapshot metadata queries, audit, checkpoint merge) plus single-machine Spark startup costs
+   likely explain this, but it has not been profiled. No speedup is claimed.
 
-`--days 10 --events 5000 --late-rate 0.05 --max-delay 10 --skew 1 --lookback 3`
+### Caveats
 
-| Strategy | Partitions rebuilt | Rows scanned | Runtime (s) | Incorrect partitions |
-|---|---|---|---|---|
-| Full refresh | 55 | 279,173 | 7.2 | 0 |
-| 3-day lookback | 30 | 135,637 | 5.3 | 7 |
-| Snapshot-driven | 55 | 279,173 | 22.3 | 0 |
-
-Note: an earlier suggestion to use `--lookback 10` for `--max-delay 10` was off by one. A 10-day lookback
-covers delays up to 9 days, so 11 is the smallest sufficient value.
+- The correct lookbacks were given the maximum delay in advance. Unknown in practice, and an underestimate
+  silently loses data (see the 3-day rows).
+- Synthetic data, one machine, 3 repeats. Median and mean differ by up to ~10 s (sparse 3-day lookback), so
+  small timing gaps are within noise. The first repeat includes JVM and Iceberg warm-up.
+- Only the snapshot-driven pipeline audits and checkpoints; the baselines do neither, which favors them on time.
+- Partitioning is daily. Finer or coarser partitioning was not tested.

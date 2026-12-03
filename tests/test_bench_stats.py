@@ -31,3 +31,17 @@ def test_markdown_has_one_row_per_strategy():
     table = render_markdown(summarize_repeats([repeat((10, 5, 20))]))
     assert len(table.splitlines()) == 2 + 3
     assert "3-day lookback | no |" in table
+
+
+def test_differing_partitions_detects_missing_extra_and_changed():
+    from benchmarks.stats import differing_partitions, rows_by_key
+    truth = rows_by_key([
+        {"event_date": "d1", "country": "US", "events": 5, "active_members": 3},
+        {"event_date": "d2", "country": "US", "events": 7, "active_members": 4},
+        {"event_date": "d3", "country": "IN", "events": 2, "active_members": 2}])
+    got = rows_by_key([
+        {"event_date": "d1", "country": "US", "events": 5, "active_members": 3},   # same
+        {"event_date": "d2", "country": "US", "events": 6, "active_members": 4},   # changed
+        {"event_date": "d4", "country": "US", "events": 1, "active_members": 1}])  # extra; d3 missing
+    assert differing_partitions(truth, got) == {"d2", "d3", "d4"}
+    assert differing_partitions(truth, truth) == set()

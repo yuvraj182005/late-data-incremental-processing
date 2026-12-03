@@ -38,10 +38,6 @@ flowchart LR
 4. **Publish:** `overwritePartitions()` replaces only the affected output partitions.
 5. **Commit:** move the checkpoint only after publish succeeds, so any failed run can be retried.
 
-<<<<<<< HEAD
-Why whole partitions? Rebuilding a partition from complete input is **idempotent** and always correct, and it is
-cheaper than a lookback window because only changed partitions are touched.
-=======
 Full details, flow chart, recovery table and limitations: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Run modes
@@ -53,7 +49,6 @@ Full details, flow chart, recovery table and limitations: [`docs/ARCHITECTURE.md
 | `mutation` | Updates, deletes or overwrites since the checkpoint | All partitions (correct, not incremental) |
 | `fallback` | Checkpoint snapshot expired or untraceable | All partitions |
 | `noop` | Nothing new since the checkpoint | Nothing |
->>>>>>> b3b857b (Add skew option, demo reset, benchmark results)
 
 ## Features
 
@@ -69,13 +64,8 @@ Full details, flow chart, recovery table and limitations: [`docs/ARCHITECTURE.md
 
 Requires **Python 3.10+** and **Java 11 or 17** (Spark 3.5 does not support newer Java such as 25).
 
-<<<<<<< HEAD
-> **Windows users:** run this inside **WSL2** (Ubuntu). Native Windows needs extra Hadoop binaries
-> and often hits file-permission errors with Spark.
-=======
 > **Windows users:** use **WSL2** (Ubuntu). Native Windows needs extra Hadoop binaries and often hits
 > file-permission errors with Spark.
->>>>>>> b3b857b (Add skew option, demo reset, benchmark results)
 
 ```bash
 git clone https://github.com/yuvraj182005/late-data-incremental-processing.git
@@ -83,15 +73,6 @@ cd late-data-incremental-processing
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
-<<<<<<< HEAD
-python -m src.demo                      # 6 simulated days with late arrivals (resets its tables each run)
-python -m pytest -q                     # 4 tests
-python -m benchmarks.run_benchmark --days 20 --events 5000 --late-rate 0.05 --max-delay 10 --skew 4
-```
-
-The first run downloads the Iceberg Spark runtime jar automatically. `make install`, `make demo`,
-`make test` and `make benchmark` are shortcuts for the same commands.
-=======
 make demo          # 6 simulated days with late arrivals (resets its own tables)
 make test          # full test suite (needs Spark + Java)
 make test-fast     # pure-Python tests only
@@ -113,21 +94,48 @@ incorrect partitions, events missed). Methodology and metric definitions: [`docs
 
 ### Results
 
-Final results from the current benchmark script have not been generated yet. After running the commands
-above, paste the tables from `benchmarks/results/dense.md` and `sparse.md` here. Do not edit the numbers.
+Both runs: 3 repeats, fixed seed (rows and partitions are identical across repeats; only timings vary),
+local Spark `local[*]` on one machine (Python 3.10.12, PySpark 3.5.1, Java 17.0.21.1, 12 CPUs, WSL2).
+Full tables with partition counts, mean times and the saved JSON/CSV are in
+[`docs/BENCHMARKS.md`](docs/BENCHMARKS.md).
 
-Earlier single-run results (older script, 3-day lookback only; kept in `docs/BENCHMARKS.md`) showed:
+**Dense lateness**: `--days 20 --events 5000 --late-rate 0.05 --max-delay 10 --skew 4` (104,342 rows, 20 partitions)
 
-| Strategy | Incorrect partitions | Rows scanned |
-|---|---|---|
-| Full refresh | 0 | 1,090,696 |
-| 3-day lookback | 17 | 290,666 |
-| Snapshot-driven | 0 | 854,277 |
+| Strategy | Covers max delay | Rows scanned | Reduction vs full | Median time (s) | Incorrect partitions | Events missed |
+|---|---|---|---|---|---|---|
+| Full refresh | n/a | 1,090,696 | 0% | 22.8 | 0 | 0 |
+| 3-day lookback | no | 290,666 | 73.4% | 13.1 | **17** | **1,218** |
+| 11-day lookback | yes | 854,277 | 21.7% | 18.0 | 0 | 0 |
+| Snapshot-driven (this repo) | n/a | 854,277 | 21.7% | 29.9 | 0 | 0 |
 
-These support one claim: a short lookback leaves wrong partitions while the snapshot-driven pipeline matches
-ground truth. They do **not** yet show a cost advantage over a lookback long enough to be correct. That
-comparison is what the new benchmarks measure. At this small scale, wall-clock time is dominated by Spark
-overhead, so rows scanned is the metric to read.
+**Sparse long-tail lateness**: `--days 45 --events 20000 --late-rate 0.002 --max-delay 30 --skew 8` (901,652 rows, 45 partitions)
+
+| Strategy | Covers max delay | Rows scanned | Reduction vs full | Median time (s) | Incorrect partitions | Events missed |
+|---|---|---|---|---|---|---|
+| Full refresh | n/a | 20,735,683 | 0% | 112.7 | 0 | 0 |
+| 3-day lookback | no | 2,642,383 | 87.3% | 43.1 | **42** | **400** |
+| 31-day lookback | yes | 18,631,364 | 10.1% | 92.9 | 0 | 0 |
+| Snapshot-driven (this repo) | n/a | 8,172,217 | **60.6%** | 98.3 | 0 | 0 |
+
+**What these results support**
+
+- **Correctness without knowing the maximum delay.** The snapshot-driven pipeline matched the ground truth in
+  both runs. A short lookback did not: 17 partitions and 1,218 events wrong in the dense run, 42 partitions and
+  400 events wrong in the sparse run. Short lookbacks look cheapest only because they skip data.
+- **Cost depends on how lateness is spread.** Against a lookback that is long enough to be correct, the pipeline
+  scanned the **same** rows in the dense run (late data touched most recent partitions on most days) and
+  **56% fewer rows** in the sparse run (8.2M vs 18.6M). The pipeline's advantage is largest when a safe lookback
+  must be long but few partitions actually change.
+- **The benchmark favors the lookback.** The correct lookbacks were sized with advance knowledge of the maximum
+  delay (11 and 31 days). In practice that value is unknown, and a wrong guess silently loses data.
+- **No wall-clock speedup at this scale.** Snapshot-driven was slower than the correct lookback in the dense run
+  (29.9 s vs 18.0 s) and about 6% slower in the sparse run (98.3 s vs 92.9 s), though faster than full refresh in
+  the sparse run (98.3 s vs 112.7 s). Each run pays for snapshot-metadata queries, the audit and the checkpoint
+  update, and this is a single local machine, so Spark overhead dominates. These runs were not profiled, so the
+  cause is a hypothesis, not a finding. **Read rows scanned and correctness, not runtime.**
+- **Partition granularity costs read amplification.** A handful of late rows forces a rebuild of their whole
+  partition (about 9 partitions per day in the sparse run, even with a 0.2% late rate). Finer partitions
+  (for example hourly) would reduce this and are not benchmarked here.
 
 ## Limitations (read before relying on it)
 
@@ -138,23 +146,18 @@ overhead, so rows scanned is the metric to read.
 - **Single writer.** Concurrent runs are detected at the checkpoint but not prevented; schedule with
   `max_active_runs=1` or equivalent.
 - Assumes linear snapshot history and identical duplicate deliveries.
-- Synthetic data on a single machine. Runtime numbers reflect Spark overhead more than large-scale behavior.
+- Synthetic data on a single machine, 3 repeats. Runtime numbers reflect Spark overhead more than large-scale
+  behavior, and the pipeline showed no wall-clock speedup in these runs.
+- Whole-partition rebuilds mean a few late rows can cost a full partition read.
 - The Airflow DAG is provided as an example and has not been run in CI.
->>>>>>> b3b857b (Add skew option, demo reset, benchmark results)
 
 ## Project layout
 
 ```
 src/
-<<<<<<< HEAD
-  common.py            Spark + Iceberg session, table DDL
-  generate_events.py   synthetic events with configurable late arrivals and skew
-  pipeline.py          detect → process → audit → publish → commit
-=======
   common.py            Spark + Iceberg session, logging, table DDL
   snapshots.py         pure snapshot-history logic (unit-tested without Spark)
   pipeline.py          detect → process → audit → publish → commit, errors, logging
->>>>>>> b3b857b (Add skew option, demo reset, benchmark results)
   baselines.py         full-refresh and lookback strategies for comparison
   generate_events.py   synthetic events with configurable late arrivals and skew
   demo.py              end-to-end demo
@@ -170,100 +173,13 @@ airflow/dags/          optional Airflow DAG
 docs/                  ARCHITECTURE.md, BENCHMARKS.md
 ```
 
-<<<<<<< HEAD
-## Benchmark results
-
-All runs use synthetic data on a local Spark session (WSL2, single machine). Every strategy writes
-to its own output table, and **"Incorrect partitions"** counts output partitions that differ from a
-ground-truth full recompute of the source at the end of the run.
-
-`--skew` controls how late data is distributed: `1` is uniform over `1..max-delay` days, higher values
-make most late events about one day late with a long tail.
-
-### Run 1: dense lateness, 3-day lookback
-
-`--days 20 --events 5000 --late-rate 0.05 --max-delay 10 --skew 4 --lookback 3`
-
-| Strategy | Partitions rebuilt | Rows scanned | Runtime (s) | Incorrect partitions |
-|---|---|---|---|---|
-| Full refresh | 210 | 1,090,696 | 18.5 | 0 |
-| 3-day lookback | 60 | 290,666 | 12.5 | **17** |
-| Snapshot-driven (this repo) | 165 | 854,277 | 39.3 | **0** |
-
-### Run 2: smaller, uniform lateness
-
-`--days 10 --events 5000 --late-rate 0.05 --max-delay 10 --skew 1 --lookback 3`
-
-| Strategy | Partitions rebuilt | Rows scanned | Runtime (s) | Incorrect partitions |
-|---|---|---|---|---|
-| Full refresh | 55 | 279,173 | 7.2 | 0 |
-| 3-day lookback | 30 | 135,637 | 5.3 | **7** |
-| Snapshot-driven (this repo) | 55 | 279,173 | 22.3 | **0** |
-
-### What these results show
-
-- **Correctness is the clear win.** The snapshot-driven pipeline matched the ground truth in every run.
-  The 3-day lookback left 17 and 7 partitions wrong because late data arrived after its window.
-- **The lookback is cheap only because it is wrong.** A lookback long enough to be correct must cover the
-  maximum delay, which is rarely known in advance. Run 3 below tests that fairer baseline.
-- **Cost savings are modest when lateness is dense.** In Run 1 the pipeline rebuilt about 21% fewer partitions
-  and scanned about 22% fewer rows than full refresh. In Run 2, with uniform lateness over a short history,
-  almost every earlier partition was touched on every run, so it rebuilt the same 55 partitions as full refresh.
-  Partition-level reprocessing can only skip partitions that lateness leaves untouched.
-- **Wall-clock time is worse at this scale.** With a few thousand rows per day, Spark's fixed overhead dominates,
-  and the pipeline adds snapshot queries, audit passes and a checkpoint merge. Rows scanned is the metric that
-  grows with table size; runtime at this scale says little about large tables.
-
-### Run 3: correct lookback baseline (to be added)
-
-A lookback that covers the maximum delay is the fair comparison for Run 1's data.
-
-```bash
-python -m benchmarks.run_benchmark --days 20 --events 5000 --late-rate 0.05 --max-delay 10 --skew 4 --lookback 10
-```
-
-| Strategy | Partitions rebuilt | Rows scanned | Runtime (s) | Incorrect partitions |
-|---|---|---|---|---|
-| Full refresh | _fill in_ | _fill in_ | _fill in_ | _fill in_ |
-| 10-day lookback | _fill in_ | _fill in_ | _fill in_ | _fill in_ |
-| Snapshot-driven (this repo) | _fill in_ | _fill in_ | _fill in_ | _fill in_ |
-
-### Run 4: sparse, long-tail lateness (to be added)
-
-Closer to production: little data arrives late, and nobody knows how late it can be, so a safe lookback must be long.
-
-```bash
-python -m benchmarks.run_benchmark --days 45 --events 20000 --late-rate 0.002 --max-delay 30 --skew 8 --lookback 30
-```
-
-| Strategy | Partitions rebuilt | Rows scanned | Runtime (s) | Incorrect partitions |
-|---|---|---|---|---|
-| Full refresh | _fill in_ | _fill in_ | _fill in_ | _fill in_ |
-| 30-day lookback | _fill in_ | _fill in_ | _fill in_ | _fill in_ |
-| Snapshot-driven (this repo) | _fill in_ | _fill in_ | _fill in_ | _fill in_ |
-
-Runs 3 and 4 have not been run yet. Replace the placeholders with the output of `benchmarks/results.md`,
-and adjust the conclusions above to match what the numbers show.
-
-## Known limitations
-
-- Incremental reads in Iceberg cover **append** snapshots only. Source overwrites or deletes need a different change-detection path.
-- Assumes linear snapshot history and a single writer per pipeline.
-- Stateful transformations (running totals, sessionization across days) need the affected set expanded to later dependent partitions.
-- Benchmarks are synthetic and local. The runtime numbers reflect Spark startup and per-run overhead more than large-scale behavior.
-- The audit step makes several separate Spark passes; combining them into one aggregation would reduce overhead.
-
 ## Roadmap
 
-- [ ] Run and record benchmarks 3 and 4
-- [ ] Single-pass audit to reduce per-run overhead
-=======
-## Roadmap
-
-- [ ] Generate and record final benchmark results (dense and sparse)
+- [x] Generate and record benchmark results (dense and sparse)
+- [ ] Profile and reduce per-run overhead (metadata queries, audit passes, checkpoint merge)
+- [ ] Benchmark finer partitioning (hourly) and larger tables
 - [ ] Incremental handling of updates/deletes via manifest diffing or Iceberg changelog views
 - [ ] Expanding the rebuild set for stateful (cross-partition) transformations
->>>>>>> b3b857b (Add skew option, demo reset, benchmark results)
 - [ ] Iceberg branch-based Write-Audit-Publish
 - [ ] Per-run metrics table and capped backlog processing after long outages
 
