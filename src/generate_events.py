@@ -1,5 +1,6 @@
 """Synthetic event generator with configurable late arrivals."""
 from datetime import date, timedelta
+
 from pyspark.sql import functions as F
 
 COUNTRIES = ["US", "IN", "BR", "GB", "DE"]
@@ -10,20 +11,20 @@ def make_batch(spark, arrival_date: date, base_date: date, n_on_time: int,
                skew: float = 1.0):
     """Events that ARRIVE on `arrival_date`.
 
-    n_on_time events belong to arrival_date itself. An extra n_on_time * late_rate
-    events belong to earlier days (1..max_delay days late) and are the late arrivals.
+    n_on_time events belong to arrival_date itself. An extra n_on_time * late_rate events
+    belong to earlier days (1..max_delay days late) and are the late arrivals.
 
-    skew controls how late data is distributed:
-      1.0  -> uniform over 1..max_delay days (worst case for incremental processing)
-      >1.0 -> most late events are only ~1 day late, with a long tail of older ones
-              (closer to real-world behavior)
+    skew shapes the lateness distribution:
+      1.0  uniform over 1..max_delay days (worst case for incremental processing)
+      >1.0 most late events are ~1 day late, with a long tail of older ones
+    Output is deterministic for a given (arrival_date, seed).
     """
     n_late = int(n_on_time * late_rate)
     total = n_on_time + n_late
     tag = arrival_date.strftime("%Y%m%d")
     seed = seed + arrival_date.toordinal()
 
-    df = (
+    return (
         spark.range(total)
         .withColumn("delay",
                     F.when(F.col("id") < n_on_time, F.lit(0))
@@ -40,7 +41,6 @@ def make_batch(spark, arrival_date: date, base_date: date, n_on_time: int,
                      + F.floor(F.rand(seed + 3) * 86399)).cast("timestamp"))
         .select("event_id", "member_id", "country", "event_ts", "event_date")
     )
-    return df
 
 
 def append_batch(spark, src: str, df) -> None:

@@ -1,9 +1,9 @@
 # Late-Data Incremental Processing
 
-Incremental ETL for **late-arriving data** using **Apache Iceberg snapshots** and PySpark.
-Instead of reprocessing a fixed lookback window or running manual backfills, the pipeline
-asks Iceberg *which event-date partitions actually received new data*, rebuilds only those,
-validates the result, and publishes it atomically.
+Incremental ETL for **late-arriving data** with **Apache Iceberg snapshots** and PySpark.
+Instead of reprocessing a fixed lookback window or running manual backfills, the pipeline asks
+Iceberg *which event-date partitions actually received new rows*, rebuilds only those from complete
+partitions, audits the result, publishes it idempotently, and only then advances its checkpoint.
 
 > Inspired by Netflix's [Psyberg](https://netflixtechblog.com/1-streamlining-membership-data-engineering-at-netflix-with-psyberg-f68830617dd1).
 > This is an independent, simplified implementation for learning and experimentation, not Netflix code.
@@ -11,11 +11,11 @@ validates the result, and publishes it atomically.
 ## The problem
 
 Events arrive late (offline devices, retries, outages, slow upstream jobs). A job that already
-processed `2026-01-05` will never notice records for that day that show up on `2026-01-09`.
+processed `2026-01-05` will not notice a record for that day that lands on `2026-01-12`.
 
 | Approach | Weakness |
 |---|---|
-| Fixed lookback window | Recomputes unchanged data every run, and still misses data older than the window |
+| Fixed *k*-day lookback | Re-reads unchanged partitions every run, and silently misses anything later than *k-1* days |
 | Manual backfill | Needs a human to notice, error-prone, slow |
 | Row-level CDC / MERGE | Complex, hard to get right for aggregates and joins |
 
@@ -25,36 +25,57 @@ processed `2026-01-05` will never notice records for that day that show up on `2
 flowchart LR
     A[(Iceberg source<br/>partitioned by event_date)] --> B[1. Detect<br/>snapshots since checkpoint<br/>→ affected partitions]
     B --> C[2. Process<br/>read FULL affected partitions<br/>dedupe + aggregate]
-    C --> D[3. Audit<br/>row counts, nulls, duplicates]
+    C --> D[3. Audit<br/>counts, nulls, duplicates, malformed rows]
     D --> E[4. Publish<br/>atomic partition overwrite]
-    E --> F[5. Commit<br/>advance snapshot checkpoint]
+    E --> F[5. Commit<br/>advance checkpoint if unchanged]
     F -. state table .-> B
 ```
 
-1. **Detect**: read the source incrementally between the last processed snapshot and the current one; collect the distinct `event_date` values of the rows that arrived.
-2. **Process**: recompute those partitions in full from the source (correct for aggregates, distinct counts and joins).
-3. **Audit**: fail the run before publishing if the output looks wrong.
-4. **Publish**: `overwritePartitions()` replaces only the affected output partitions in one atomic Iceberg commit.
-5. **Commit**: move the checkpoint forward only after publish succeeds. A failed run is simply retried from the same checkpoint.
+1. **Detect:** walk the source's snapshot history from the current head back to the checkpoint. If only
+   appends (and compaction) happened, an incremental read gives the event dates of the arrived rows.
+2. **Process:** recompute those partitions from all of their source rows (idempotent and correct for aggregates).
+3. **Audit:** one pass over the source and one over the result; fail before publishing if anything looks wrong.
+4. **Publish:** `overwritePartitions()` replaces only the affected output partitions.
+5. **Commit:** move the checkpoint only after publish succeeds, so any failed run can be retried.
 
+<<<<<<< HEAD
 Why whole partitions? Rebuilding a partition from complete input is **idempotent** and always correct, and it is
 cheaper than a lookback window because only changed partitions are touched.
+=======
+Full details, flow chart, recovery table and limitations: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+## Run modes
+
+| Mode | When | What is rebuilt |
+|---|---|---|
+| `bootstrap` | No checkpoint yet | All source partitions |
+| `incremental` | Only appends / compaction since the checkpoint | Partitions that received rows |
+| `mutation` | Updates, deletes or overwrites since the checkpoint | All partitions (correct, not incremental) |
+| `fallback` | Checkpoint snapshot expired or untraceable | All partitions |
+| `noop` | Nothing new since the checkpoint | Nothing |
+>>>>>>> b3b857b (Add skew option, demo reset, benchmark results)
 
 ## Features
 
-- Detects late data of **any** age, with no lookback guess
-- Idempotent and retry-safe (partition overwrite + late checkpoint)
-- Audit gate before publishing (Write-Audit-Publish style)
-- Bootstrap mode for the first run
-- Fallback to a full rebuild if the checkpoint snapshot has expired
-- Benchmark that measures cost **and correctness** against a ground-truth recompute
+- Detects late data of **any** age with no lookback guess
+- Idempotent, retry-safe publishing; checkpoint advances only after publish (failure points tested)
+- Audit gate before publishing, including malformed-source detection
+- Handles source updates/deletes and expired snapshots safely by rebuilding, instead of silently going stale
+- Optimistic checkpoint guard and structured `key=value` logging with stage-tagged `PipelineError`
+- Benchmarks with repeats (median/mean), correctness against ground truth, and JSON/CSV/Markdown output
+- Optional Airflow DAG (`airflow/dags/`), not a dependency
 
 ## Quick start
 
 Requires **Python 3.10+** and **Java 11 or 17** (Spark 3.5 does not support newer Java such as 25).
 
+<<<<<<< HEAD
 > **Windows users:** run this inside **WSL2** (Ubuntu). Native Windows needs extra Hadoop binaries
 > and often hits file-permission errors with Spark.
+=======
+> **Windows users:** use **WSL2** (Ubuntu). Native Windows needs extra Hadoop binaries and often hits
+> file-permission errors with Spark.
+>>>>>>> b3b857b (Add skew option, demo reset, benchmark results)
 
 ```bash
 git clone https://github.com/yuvraj182005/late-data-incremental-processing.git
@@ -62,6 +83,7 @@ cd late-data-incremental-processing
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
+<<<<<<< HEAD
 python -m src.demo                      # 6 simulated days with late arrivals (resets its tables each run)
 python -m pytest -q                     # 4 tests
 python -m benchmarks.run_benchmark --days 20 --events 5000 --late-rate 0.05 --max-delay 10 --skew 4
@@ -69,24 +91,86 @@ python -m benchmarks.run_benchmark --days 20 --events 5000 --late-rate 0.05 --ma
 
 The first run downloads the Iceberg Spark runtime jar automatically. `make install`, `make demo`,
 `make test` and `make benchmark` are shortcuts for the same commands.
+=======
+make demo          # 6 simulated days with late arrivals (resets its own tables)
+make test          # full test suite (needs Spark + Java)
+make test-fast     # pure-Python tests only
+```
+
+The first run downloads the Iceberg Spark runtime jar automatically. Run a single pipeline pass with
+`python -m src.pipeline`.
+
+## Benchmarks
+
+```bash
+make benchmark-dense     # dense lateness: 3-day (too short) vs 11-day (sufficient) lookback
+make benchmark-sparse    # sparse long-tail lateness: 3-day vs 31-day lookback
+```
+
+Each run saves `benchmarks/results/<tag>.json`, `.csv` and `.md` with the configuration, environment,
+dataset size and per-strategy results (partitions scanned/rebuilt, rows scanned, median/mean time,
+incorrect partitions, events missed). Methodology and metric definitions: [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md).
+
+### Results
+
+Final results from the current benchmark script have not been generated yet. After running the commands
+above, paste the tables from `benchmarks/results/dense.md` and `sparse.md` here. Do not edit the numbers.
+
+Earlier single-run results (older script, 3-day lookback only; kept in `docs/BENCHMARKS.md`) showed:
+
+| Strategy | Incorrect partitions | Rows scanned |
+|---|---|---|
+| Full refresh | 0 | 1,090,696 |
+| 3-day lookback | 17 | 290,666 |
+| Snapshot-driven | 0 | 854,277 |
+
+These support one claim: a short lookback leaves wrong partitions while the snapshot-driven pipeline matches
+ground truth. They do **not** yet show a cost advantage over a lookback long enough to be correct. That
+comparison is what the new benchmarks measure. At this small scale, wall-clock time is dominated by Spark
+overhead, so rows scanned is the metric to read.
+
+## Limitations (read before relying on it)
+
+- **Per-partition stateless transformations only.** Running totals, cross-day windows and sessionization are
+  not supported and would silently go stale for later days. See the transformation model in
+  [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#7-supported-transformation-model).
+- **Updates and deletes are correct but not incremental:** they trigger a rebuild of all partitions.
+- **Single writer.** Concurrent runs are detected at the checkpoint but not prevented; schedule with
+  `max_active_runs=1` or equivalent.
+- Assumes linear snapshot history and identical duplicate deliveries.
+- Synthetic data on a single machine. Runtime numbers reflect Spark overhead more than large-scale behavior.
+- The Airflow DAG is provided as an example and has not been run in CI.
+>>>>>>> b3b857b (Add skew option, demo reset, benchmark results)
 
 ## Project layout
 
 ```
 src/
+<<<<<<< HEAD
   common.py            Spark + Iceberg session, table DDL
   generate_events.py   synthetic events with configurable late arrivals and skew
   pipeline.py          detect → process → audit → publish → commit
+=======
+  common.py            Spark + Iceberg session, logging, table DDL
+  snapshots.py         pure snapshot-history logic (unit-tested without Spark)
+  pipeline.py          detect → process → audit → publish → commit, errors, logging
+>>>>>>> b3b857b (Add skew option, demo reset, benchmark results)
   baselines.py         full-refresh and lookback strategies for comparison
+  generate_events.py   synthetic events with configurable late arrivals and skew
   demo.py              end-to-end demo
 benchmarks/
-  run_benchmark.py     cost + correctness comparison
+  run_benchmark.py     reproducible benchmark (repeats, correctness, JSON/CSV/MD)
+  stats.py             pure aggregation/rendering helpers
+  results/             generated results
 tests/
-  test_pipeline.py     correctness, idempotency, very-late-data tests
-docs/
-  ARCHITECTURE.md      design notes and edge cases
+  test_pipeline.py     Spark integration tests (failures, retries, mutations, expiry, audit)
+  test_snapshots.py    pure tests for snapshot-chain logic
+  test_bench_stats.py  pure tests for benchmark statistics
+airflow/dags/          optional Airflow DAG
+docs/                  ARCHITECTURE.md, BENCHMARKS.md
 ```
 
+<<<<<<< HEAD
 ## Benchmark results
 
 All runs use synthetic data on a local Spark session (WSL2, single machine). Every strategy writes
@@ -173,12 +257,15 @@ and adjust the conclusions above to match what the numbers show.
 
 - [ ] Run and record benchmarks 3 and 4
 - [ ] Single-pass audit to reduce per-run overhead
+=======
+## Roadmap
+
+- [ ] Generate and record final benchmark results (dense and sparse)
+- [ ] Incremental handling of updates/deletes via manifest diffing or Iceberg changelog views
+- [ ] Expanding the rebuild set for stateful (cross-partition) transformations
+>>>>>>> b3b857b (Add skew option, demo reset, benchmark results)
 - [ ] Iceberg branch-based Write-Audit-Publish
-- [ ] Per-run metrics table (partitions, rows, duration)
-- [ ] Capped backlog processing after long outages
-- [ ] Downstream propagation of affected partitions
-- [ ] Stateful pipeline example
-- [ ] Airflow DAG example
+- [ ] Per-run metrics table and capped backlog processing after long outages
 
 ## License
 

@@ -1,12 +1,22 @@
-"""Shared Spark/Iceberg setup and table definitions."""
+"""Shared Spark/Iceberg setup, logging and table definitions."""
+import logging
 import os
+
 from pyspark.sql import SparkSession
 
 ICEBERG_PKG = "org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.5.2"
 CATALOG = "local"
 
 SRC = f"{CATALOG}.db.raw_events"
+TARGET = f"{CATALOG}.db.daily_metrics"
 STATE = f"{CATALOG}.ops.pipeline_state"
+
+
+def configure_logging(level: int = logging.INFO) -> None:
+    """Plain key=value logging; call once from an entry point."""
+    logging.basicConfig(level=level,
+                        format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    logging.getLogger("py4j").setLevel(logging.WARNING)
 
 
 def get_spark(warehouse: str | None = None, app: str = "incremental-etl") -> SparkSession:
@@ -43,7 +53,7 @@ def ensure_source(spark, table: str = SRC) -> None:
     """)
 
 
-def ensure_target(spark, table: str) -> None:
+def ensure_target(spark, table: str = TARGET) -> None:
     spark.sql("CREATE NAMESPACE IF NOT EXISTS local.db")
     spark.sql(f"""
         CREATE TABLE IF NOT EXISTS {table} (
